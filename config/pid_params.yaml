@@ -1,0 +1,64 @@
+# CapyTown — Parámetros del controlador PID (RC-2 Semana 11)
+# Prof. Marks Calderón Niquin · Sección B · ESAN 2026-I
+#
+# SINTONIZACIÓN METODOLÓGICA (regla TPACK del curso):
+#   Paso 1: Solo Kp (ki=0, kd=0). Empezar en 1.0, subir de 0.5 en 0.5
+#           hasta ver oscilación sostenida. Luego bajar 25%.
+#   Paso 2: Añadir Kd (empezar en 0.1). Sube hasta amortiguar la oscilación
+#           sin amplificar el ruido de cámara.
+#   Paso 3: Si hay error sostenido en curvas, añadir Ki pequeño (0.05-0.2).
+#           El anti-windup (integral_limit) limita el acumulador.
+#   REGLA DE ORO: un parámetro por prueba, compara curvas antes/después,
+#                 guarda un bag por cada cambio.
+
+lane_controller:
+  ros__parameters:
+
+    # ---------------------------------------------------------------
+    # GANANCIAS PID
+    # ---------------------------------------------------------------
+    # Valores iniciales de referencia para el Escenario A (16 tiles, 2×2 m)
+    # Punto de partida empírico basado en lane_sim con v=0.20 m/s:
+    #   kp=2.5 + kd=0.3 → error medio ≈2.1 cm en rectas, ≈4.5 cm en curvas.
+    #   Añadir ki=0.15 reduce el error en curvas a ≈2.8 cm.
+
+    kp: 2.5       # Proporcional — PRIMER parámetro a sintonizar
+    ki: 0.0      # Integral     — añadir solo si hay sesgo persistente en curvas
+    kd: 0.3       # Derivativo   — amortigua, sintonizar después de Kp
+
+    # ---------------------------------------------------------------
+    # VELOCIDAD LINEAL
+    # ---------------------------------------------------------------
+    # RC-2 requiere ≥ 0.20 m/s. No bajar de 0.18 m/s (pierde carrera).
+    # No subir de 0.30 m/s sin resintonizar el PID (mayor inercia en curvas).
+    linear_speed: 0.20
+
+    # ---------------------------------------------------------------
+    # SATURACIÓN DE VELOCIDAD ANGULAR
+    # ---------------------------------------------------------------
+    # Límite físico del Yahboom Pi5: ≈ 2.5 rad/s.
+    # 2.0 deja margen para que el PID no siempre esté saturado.
+    max_angular: 2.0
+
+    # ---------------------------------------------------------------
+    # ANTI-WINDUP (límite del acumulador integral)
+    # ---------------------------------------------------------------
+    # El integrador no puede acumular más de ±integral_limit radianes.
+    # Con ki=0.15 y v=0.20 m/s, la curva del Tambo necesita ≈ 0.3 rad.
+    # Se deja en 0.5 para dar margen sin permitir wind-up excesivo.
+    integral_limit: 0.5
+
+    # ---------------------------------------------------------------
+    # TIMEOUT DE SEGURIDAD
+    # ---------------------------------------------------------------
+    # Si no llega ningún /lane_error en error_timeout segundos,
+    # el robot se detiene. 0.5 s = 15 ciclos a 30 Hz.
+    # Bajar a 0.3 s en competencia si la cámara es lenta.
+    error_timeout: 0.5
+
+    # ---------------------------------------------------------------
+    # FRECUENCIA DEL LAZO DE CONTROL
+    # ---------------------------------------------------------------
+    # 30 Hz es suficiente para v=0.20 m/s (el robot avanza 6.7 mm por ciclo).
+    # No bajar de 20 Hz. No subir más de 50 Hz (no hay ventaja con cámara a 30 Hz).
+    control_rate: 30.0

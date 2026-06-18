@@ -1,0 +1,77 @@
+# CapyTown — Parámetros de detección visual (RC-2 Semana 11)
+# Prof. Marks Calderón Niquin · Sección B · ESAN 2026-I
+#
+# CALIBRACIÓN OBLIGATORIA ANTES DEL LAB:
+#   python3 ~/yahboomcar_ws/src/scripts_vision/hsv_tuner.py --source 0
+#   Mueve los sliders hasta aislar solo blanco o solo amarillo.
+#   Presiona 's' para guardar y reemplaza los valores aquí.
+#
+# VERIFICACIÓN:
+#   Abre RViz y suscríbete a /lane/debug_image.
+#   Las líneas deben aparecer verticales y paralelas en la vista de pájaro.
+#   El texto del error debe mantenerse cerca de 0.00 m en recta.
+
+lane_detector:
+  ros__parameters:
+
+    # ---------------------------------------------------------------
+    # SEGMENTACIÓN BLANCO (borde derecho del carril)
+    # ---------------------------------------------------------------
+    # Estrategia: S muy baja (casi gris) + V alta (brillante)
+    # Sensible a sobreexposición: si la pista brilla mucho, bajar white_v_min.
+    # Si la sombra contamina, bajar white_s_max a 20.
+    white_h_min: 0
+    white_h_max: 180      # cualquier tono → blanco no tiene tono definido
+    white_s_min: 0
+    white_s_max: 30       # muy poca saturación → blanco "puro"
+    white_v_min: 180      # brillo mínimo → descarta grises oscuros
+    white_v_max: 255
+
+    # ---------------------------------------------------------------
+    # SEGMENTACIÓN AMARILLO (eje central discontinuo)
+    # ---------------------------------------------------------------
+    # H≈20-35 en OpenCV (0-180) = naranja-amarillo real
+    # Si el amarillo de la cinta parece más "verdoso": subir h_max a 40.
+    # Si el naranja del piso contamina: subir h_min a 25.
+    yellow_h_min: 20
+    yellow_h_max: 35
+    yellow_s_min: 100     # bien saturado → elimina blancos/grises
+    yellow_s_max: 255
+    yellow_v_min: 100     # no demasiado oscuro
+    yellow_v_max: 255
+
+    # ---------------------------------------------------------------
+    # FILTRADO DE ÁREA MÍNIMA
+    # ---------------------------------------------------------------
+    # Descarta blobs menores a min_area píxeles² en la banda de muestreo.
+    # Sube este valor si aparecen falsos positivos (reflejos, piso sucio).
+    # Bájalo si no detecta las líneas delgadas cerca de las esquinas.
+    min_area: 150
+
+    # ---------------------------------------------------------------
+    # GEOMETRÍA DEL CARRIL (CALIBRAR con regla y cinta)
+    # ---------------------------------------------------------------
+    # Ancho de carril CapyTown medido en la pista real: 0.21 m
+    lane_width_m: 0.21
+
+    # Escala de la vista de pájaro (píxeles por metro).
+    # Cómo calibrar: en la vista pájaro mide a cuántos px equivale 1 tile (25 cm).
+    #   Si 1 tile = 150 px → px_per_meter = 150 / 0.25 = 600.
+    # AFECTA DIRECTAMENTE EL ERROR EN METROS → calibrar bien.
+    px_per_meter: 600.0
+
+    # ---------------------------------------------------------------
+    # FILA DE MUESTREO (look-ahead)
+    # ---------------------------------------------------------------
+    # Fracción de la altura de la imagen pájaro donde se mide el error.
+    #   0.0 = borde superior (muy lejos → curvas anticipadas pero ruidoso)
+    #   1.0 = borde inferior (muy cerca → reacciona tarde en curvas)
+    #   0.6 = punto de equilibrio recomendado para el Escenario A
+    look_ahead_row: 0.6
+
+    # ---------------------------------------------------------------
+    # IMAGEN DE DEPURACIÓN
+    # ---------------------------------------------------------------
+    # True  → publica /lane/debug_image  (útil en lab, consume CPU)
+    # False → apagar en la carrera para reducir latencia
+    publish_debug: true
